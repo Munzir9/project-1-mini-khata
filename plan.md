@@ -37,11 +37,12 @@
   - Refuse if a customer with the same phone string already exists.
   - On success add customer with `transactions: []`.
   - Return `{ ok: true }` or `{ ok: false, error: "clear message" }`. On refusal, nothing changes.
-- `addUdhaar(phone, amount, date)` (R2, R3, R4, R6):
+- `addUdhaar(phone, amount, date)` (R2, R3, R4, R6, R8):
   - Trim `phone` before looking it up.
   - Refuse unknown phone with `"Customer not found"`.
   - Refuse if `amount` is not an integer > 0.
-  - Calculate new balance = current balance + amount. Refuse if new balance > limit (exactly equal allowed).
+  - Refuse if `amount` > 10000, with a clear message (R8: the cap is per udhaar entry, not on the total balance; exactly 10000 is allowed).
+  - Calculate new balance = current balance + amount. Refuse if new balance > limit (exactly equal allowed) (R4). An udhaar must pass both R8 and R4.
   - On success store `{ type: "udhaar", amount, date }`.
   - Return `{ ok: true }` or `{ ok: false, error: "clear message" }`. On refusal, nothing changes.
 - `addPayment(phone, amount, date)` (R2, R3, R5, R6):
@@ -66,11 +67,12 @@
 - No two saved customers have the same phone after trimming.
 - Every customer `transactions` is an array.
 - Every transaction is an object whose `type` is exactly `"udhaar"` or `"payment"` and whose `amount` is an integer above 0. `date` is kept as given, never validated.
-- Extra fields are ignored, not a reason to reject. Saved transactions are not replayed against the limit/payment rules (R4/R5).
+- Extra fields are ignored, not a reason to reject. Saved transactions are not replayed against the limit/payment rules (R4/R5/R8).
 
 Validation notes:
 - Integer check in `logic.js`: `Number.isInteger(value) && value > 0` for limit/amount.
 - Strict saved-data check in `logic.js`: validate the whole saved object first and return the list only if every part is valid; otherwise return an empty list. Never keep part of invalid saved data.
+- R8 check in `logic.js`: refuse when `amount > 10000` for a single udhaar entry (exactly 10000 is allowed), in addition to the R4 balance-limit check. `ui.js` needs no R8 change; it keeps passing the amount as a number.
 - `ui.js` must convert input text to numbers before calling `logic.js` (e.g. `Number(...)`), then pass numbers to logic. `logic.js` still validates.
 - `ui.js` sends today's date as `"YYYY-MM-DD"` to `addUdhaar` and `addPayment`.
 - `ui.js` uses dropdowns of existing customers for the udhaar and payment forms.
@@ -78,5 +80,5 @@ Validation notes:
 
 ## How we will test
 - Run given tests T1–T8 in `tests.html` (must pass unchanged).
-- Manual checks after each task (see `tasks.md`): valid actions, refusals, clear messages, no change on refusal, refresh persistence, strict all-or-nothing loading of saved data, and no `localStorage` write on page load or refusal.
+- Manual checks after each task (see `tasks.md`): valid actions, refusals, clear messages, no change on refusal, refresh persistence, strict all-or-nothing loading of saved data, no `localStorage` write on page load or refusal, and the R8 single-udhaar cap (10,000 accepted, 10,001 refused) alongside R4.
 - If a test fails, report whether the issue is in spec or code; never change a test to make it pass.

@@ -17,12 +17,16 @@ Build a simple Mini Khata web page for a small shop owner in Karachi to replace 
 - R5: A payment cannot be more than the balance.
 - R6: If something is refused, nothing changes and the page shows a clear message.
 - R7: The data is still there after refreshing the page.
+- R8: A single udhaar cannot be more than Rs 10,000. Exactly Rs 10,000 is allowed. Rs 10,001 is refused. This limit is for one udhaar entry, not for the total balance. The customer's udhaar limit (R4) still applies as before, so an udhaar must pass both R8 and R4. Payments are not affected.
 
 ## Edge cases
 - Empty or whitespace values: name, phone, limit, or amount that is empty or only spaces is refused. Name and phone are trimmed before checking/saving. Refused actions return `{ ok: false, error: "..." }`.
 - Duplicate phone: two customers cannot have the same phone string after trimming. Adding a duplicate phone is refused (R1).
 - Invalid numbers (only integers above 0): limit and amount are valid only when they are integers above 0. `0`, negative numbers, `100.5`, `"500"`, `NaN`, and other non-integer/invalid values are refused (R1, R2).
 - Limit and payment boundaries: udhaar that makes balance exactly equal to the limit is allowed; udhaar that would take balance even Rs 1 above the limit is refused (R4). A payment equal to the current balance is allowed; a payment bigger than the balance is refused (R5).
+- Single udhaar cap (R8): a single udhaar above Rs 10,000 is refused with a clear message and nothing changes (R6, R8).
+- Single udhaar cap boundary (R8): exactly Rs 10,000 is accepted if R4 also passes. Two udhaar entries of Rs 10,000 each are both allowed if the limit allows, because the cap is per entry, not on the total balance.
+- Saved data and R8: saved data is not re-checked against R8 when loading (same as R4/R5).
 - Unknown phone: `addUdhaar`, `addPayment`, and `getBalance` trim the phone before looking it up. `addUdhaar` or `addPayment` for an unknown phone is refused with `{ ok: false, error: "Customer not found" }` and nothing changes (R6). `getBalance(unknownPhone)` returns `0` (a number, not `null`/error).
 - No change on refusal: any refused action changes nothing (no customer added, no transaction added, no balance changed) and does not rewrite the saved data (R6).
 - Separate balances: each customer has their own transactions and balance; one customer's udhaar/payment never affects another customer (R3).
@@ -46,3 +50,4 @@ Build a simple Mini Khata web page for a small shop owner in Karachi to replace 
 ## Change log
 - Version 1: first version (spec filled from client brief and clarified decisions).
 - Version 1.1 (2026-12-11): saved data is loaded strictly, all-or-nothing (one invalid part discards all saved data); opening the page and refused actions never overwrite saved data; `ui.js` writes only after a successful action.
+- Version 2: added R8 (single udhaar cannot be more than Rs 10,000).

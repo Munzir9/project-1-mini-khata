@@ -25,6 +25,7 @@
 
 ## My rules (add 3 to 5 of your own)
 Write rules about HOW AI should work, not new features.
--
--
--
+- Before each task, say which rules (R1-R7) it covers.
+- If a test fails, say if the problem is in the spec or the code. Never change a test to make it pass.
+- After each task, tell me how to check it by hand.
+- If I ask for a change, update spec.md first. Do not touch the code until I say the specs are ready.

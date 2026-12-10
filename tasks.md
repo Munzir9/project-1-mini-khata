@@ -1,6 +1,15 @@
 # tasks.md: small steps in order
 
-Write 5 to 8 tasks. Each one needs its rule numbers and a check.
+- [ ] Task 1 (R1, R3, R7): Create `logic.js` skeleton with `createKhata(savedData)`. Return `{ addCustomer, addUdhaar, addPayment, getBalance, getData }`. Implement `getData()` (returns `{ customers: [...] }` shape) and `getBalance(phone)` (total udhaar minus total payments; unknown phone returns `0`; trim phone before lookup). Handle missing/broken `savedData` by starting with an empty customer list (no crash). Check: in browser console, `const k=createKhata(); k.getData()` returns `{customers:[]}` and `k.getBalance("unknown") === 0`; `createKhata(null)` and `createKhata("broken")` do not crash.
 
-- [ ] Task 1 (R1): ... Check: ...
-- [ ] Task 2 (R_): ... Check: ...
+- [ ] Task 2 (R1, R6): Implement `addCustomer({ name, phone, limit })`. Trim name/phone; refuse empty/whitespace name or phone, non-integer or <=0 limit (`0`, negative, `100.5`, `"500"`, `NaN`), or duplicate phone string. On success add customer with empty transactions and return `{ok:true}`; on refusal return `{ok:false,error:"..."}` and change nothing. Check: add one valid customer; try duplicate phone, empty name/phone, invalid limits — all refused and `getData()` shows no unwanted change.
+
+- [ ] Task 3 (R2, R3, R4, R6): Implement `addUdhaar(phone, amount, date)`. Trim phone before lookup. Refuse unknown phone (`"Customer not found"`), non-integer or <=0 amount, or amount that would push balance above limit. Allow exactly-at-limit. On success store `{type:"udhaar",amount,date}` and return `{ok:true}`. On refusal nothing changes. Check: in console reproduce T1/T4/T5/T6 cases; confirm Rs 1 above limit is refused and balance stays the same.
+
+- [ ] Task 4 (R2, R3, R5, R6): Implement `addPayment(phone, amount, date)`. Trim phone before lookup. Refuse unknown phone (`"Customer not found"`), non-integer or <=0 amount, or amount greater than current balance. On success store `{type:"payment",amount,date}` and return `{ok:true}`. On refusal nothing changes. Check: in console reproduce T2/T7 cases; confirm over-balance payment is refused and balance stays the same; confirm a payment exactly equal to the balance is accepted and the balance becomes 0.
+
+- [ ] Task 5 (R6, R7): Create `index.html` (English UI) with add-customer form, add-udhaar form, receive-payment form, message area, and customer list area (name, phone, limit, balance). Create `ui.js` to load/save `"mini-khata"` using `createKhata(savedData)`/`getData()`, handle missing/broken localStorage safely, show messages, and render the list. Check: open page, refresh — page loads without crash; with pre-saved valid data in localStorage it renders; broken localStorage value does not crash page.
+
+- [ ] Task 6 (R1, R2, R3, R4, R5, R6, R7): Wire all forms in `ui.js` (udhaar and payment forms choose the customer from a dropdown of existing customers). Convert limit/amount input text to numbers before calling `logic.js`. Send today's date as `"YYYY-MM-DD"` to `addUdhaar` and `addPayment`. On each action show a clear success/error message (reset/update message area each time), re-render the customer list after every change, and save to `localStorage`. Check: add customer, add udhaar, add payment; try invalid/duplicate/unknown-phone/over-limit/over-balance actions — see clear message, no wrong data change, list matches state.
+
+- [ ] Task 7 (R1, R2, R3, R4, R5, R6, R7): Run full verification. Open `tests.html` and confirm given tests T1–T8 pass unchanged. Hand-check: two customers have separate balances, refresh keeps data, refused actions show clear messages and do not alter balances, and customer list updates after every change. Check: T1–T8 all green; manual checks pass as specified.

@@ -24,9 +24,12 @@ Build a simple Mini Khata web page for a small shop owner in Karachi to replace 
 - Invalid numbers (only integers above 0): limit and amount are valid only when they are integers above 0. `0`, negative numbers, `100.5`, `"500"`, `NaN`, and other non-integer/invalid values are refused (R1, R2).
 - Limit and payment boundaries: udhaar that makes balance exactly equal to the limit is allowed; udhaar that would take balance even Rs 1 above the limit is refused (R4). A payment equal to the current balance is allowed; a payment bigger than the balance is refused (R5).
 - Unknown phone: `addUdhaar`, `addPayment`, and `getBalance` trim the phone before looking it up. `addUdhaar` or `addPayment` for an unknown phone is refused with `{ ok: false, error: "Customer not found" }` and nothing changes (R6). `getBalance(unknownPhone)` returns `0` (a number, not `null`/error).
-- No change on refusal: any refused action changes nothing (no customer added, no transaction added, no balance changed) (R6).
+- No change on refusal: any refused action changes nothing (no customer added, no transaction added, no balance changed) and does not rewrite the saved data (R6).
 - Separate balances: each customer has their own transactions and balance; one customer's udhaar/payment never affects another customer (R3).
-- Missing or broken saved data: if saved data is missing or broken/invalid, start with an empty customer list instead of crashing (R7).
+- Missing or invalid saved data (strict, all-or-nothing): saved data is loaded only when every part of it is valid. If saved data is missing, or ANY part of it is invalid, the whole saved data is ignored and the app starts with an empty customer list instead of crashing (R7).
+- What makes saved data invalid: it is not an object with a `customers` array; a customer entry is not an object; a customer name or phone is empty after trimming; a customer limit is not an integer above 0; two saved customers have the same phone after trimming; a customer's `transactions` is not an array; a transaction is not an object; a transaction type is not exactly `"udhaar"` or `"payment"`; a transaction amount is not an integer above 0.
+- Saved data that is not re-checked: saved transactions are not replayed against R4/R5, so a saved balance above the limit (or below 0) is accepted exactly as saved. Extra fields in saved data are ignored, not treated as invalid.
+- Loading never overwrites: opening the page only reads saved data from `localStorage`. `ui.js` writes to `localStorage` only after a successful action. A page load (even one that ignores invalid saved data) and a refused action leave the stored value untouched (R6, R7).
 - Clear messages that reset on each action: the UI shows a clear success or error message for every action, and the message area is updated/reset on each new action so old messages do not linger (R6).
 - List re-rendering after every change: after every successful or refused action, the customer list display is re-rendered from current data so the UI always matches the real state.
 - Date handling: date is stored as given (e.g. `"2026-12-09"`). No date validation; past or future is fine.
@@ -42,3 +45,4 @@ Build a simple Mini Khata web page for a small shop owner in Karachi to replace 
 
 ## Change log
 - Version 1: first version (spec filled from client brief and clarified decisions).
+- Version 1.1 (2026-12-11): saved data is loaded strictly, all-or-nothing (one invalid part discards all saved data); opening the page and refused actions never overwrite saved data; `ui.js` writes only after a successful action.

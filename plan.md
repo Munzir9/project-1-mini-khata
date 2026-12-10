@@ -3,7 +3,7 @@
 ## Files
 - `index.html`: the page structure (add-customer form, add-udhaar form, receive-payment form, message area, customer list area). The udhaar and payment forms choose the customer from a dropdown of existing customers. Loads `logic.js` then `ui.js` with normal `<script>` tags (no `type="module"`). No build step.
 - `logic.js`: rules only. No DOM, no `localStorage`, no alerts. Exposes the exact API used by tests: `createKhata(savedData)` returning `addCustomer`, `addUdhaar`, `addPayment`, `getBalance`, `getData`.
-- `ui.js`: UI wiring and persistence. Reads form inputs, converts limit/amount input text to numbers before calling `logic.js`, sends today's date as `"YYYY-MM-DD"` to `addUdhaar` and `addPayment`, calls `logic.js`, shows a clear success/error message that resets on each action (R6), re-renders the customer list after every change, and saves/loads data with `localStorage`.
+- `ui.js`: UI wiring and persistence. Reads form inputs, converts limit/amount input text to numbers before calling `logic.js`, sends today's date as `"YYYY-MM-DD"` to `addUdhaar` and `addPayment`, calls `logic.js`, shows a clear success/error message that resets on each action (R6), re-renders the customer list after every change, and saves/loads data with `localStorage`. Loading only reads; `ui.js` writes to `localStorage` only after a successful action, so a page load (even with invalid saved data) and a refused action never overwrite the stored value.
 - `tests.html`, `test-tool.js`, `tests.js`: existing test files. Do not change `test-tool.js`, `tests.html`, or given tests T1–T8 in `tests.js`. Own tests may be added only at the bottom of `tests.js` if needed later.
 
 ## Data
@@ -24,12 +24,12 @@
     ]
   }
   ```
-- `createKhata(savedData)`: if `savedData` is missing, not valid, or broken, start with `{ customers: [] }` (no crash). Restore only safe/valid data needed by the app.
+- `createKhata(savedData)`: strict all-or-nothing load. If `savedData` is missing or ANY part of it is invalid (see "Saved data validity"), ignore all of it and start with `{ customers: [] }` (no crash).
 - Balance is not stored separately; it is calculated as total udhaar minus total payments (R3).
 
 ## Functions
 - `createKhata(savedData)` (R7 support):
-  - Creates/loads khata state; handles missing/broken saved data safely.
+  - Creates/loads khata state with a strict all-or-nothing load; handles missing/broken saved data safely.
   - Returns the API object below.
 - `addCustomer({ name, phone, limit })` (R1, R6):
   - Trim `name` and `phone`. Refuse empty/whitespace name or phone.
@@ -58,8 +58,19 @@
 - `getData()` (R7):
   - Return the full data object in the saved shape for `localStorage`.
 
+## Saved data validity (strict, all-or-nothing)
+`createKhata(savedData)` keeps the saved customers only when ALL of these hold. If any check fails, it returns `{ customers: [] }` and keeps nothing:
+- `savedData` is an object (not `null`, not an array) with a `customers` array.
+- Every customer is an object with a `name` that is not empty after trimming and a `phone` that is not empty after trimming.
+- Every customer `limit` is an integer above 0.
+- No two saved customers have the same phone after trimming.
+- Every customer `transactions` is an array.
+- Every transaction is an object whose `type` is exactly `"udhaar"` or `"payment"` and whose `amount` is an integer above 0. `date` is kept as given, never validated.
+- Extra fields are ignored, not a reason to reject. Saved transactions are not replayed against the limit/payment rules (R4/R5).
+
 Validation notes:
 - Integer check in `logic.js`: `Number.isInteger(value) && value > 0` for limit/amount.
+- Strict saved-data check in `logic.js`: validate the whole saved object first and return the list only if every part is valid; otherwise return an empty list. Never keep part of invalid saved data.
 - `ui.js` must convert input text to numbers before calling `logic.js` (e.g. `Number(...)`), then pass numbers to logic. `logic.js` still validates.
 - `ui.js` sends today's date as `"YYYY-MM-DD"` to `addUdhaar` and `addPayment`.
 - `ui.js` uses dropdowns of existing customers for the udhaar and payment forms.
@@ -67,5 +78,5 @@ Validation notes:
 
 ## How we will test
 - Run given tests T1–T8 in `tests.html` (must pass unchanged).
-- Manual checks after each task (see `tasks.md`): valid actions, refusals, clear messages, no change on refusal, refresh persistence.
+- Manual checks after each task (see `tasks.md`): valid actions, refusals, clear messages, no change on refusal, refresh persistence, strict all-or-nothing loading of saved data, and no `localStorage` write on page load or refusal.
 - If a test fails, report whether the issue is in spec or code; never change a test to make it pass.

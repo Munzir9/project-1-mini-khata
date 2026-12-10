@@ -28,4 +28,12 @@ test("T8 (R3) Two customers have separate balances", () => {
 });
 
 // MY TESTS (write these after the client change)
-// test("T9 (R8) ...", () => { ... });
+test("Test A (R8) Udhaar of exactly 10,000 is accepted", () => {
+  const k = createKhata(); accepted(k.addCustomer({ name: "Ahmed", phone: "0300-1", limit: 20000 }), "Add customer"); accepted(k.addUdhaar("0300-1", 10000, "2026-12-01"), "Udhaar 10,000"); equal(k.getBalance("0300-1"), 10000, "Balance");
+});
+test("Test B (R8) Udhaar of 10,001 is refused and the balance stays 0", () => {
+  const k = createKhata(); accepted(k.addCustomer({ name: "Ahmed", phone: "0300-1", limit: 20000 }), "Add customer"); refused(k.addUdhaar("0300-1", 10001, "2026-12-01"), "Udhaar 10,001"); equal(k.getBalance("0300-1"), 0, "Balance");
+});
+test("Test C (R8) Two udhaar of 10,000 each are both accepted", () => {
+  const k = createKhata(); accepted(k.addCustomer({ name: "Ahmed", phone: "0300-1", limit: 20000 }), "Add customer"); accepted(k.addUdhaar("0300-1", 10000, "2026-12-01"), "First udhaar 10,000"); accepted(k.addUdhaar("0300-1", 10000, "2026-12-02"), "Second udhaar 10,000"); equal(k.getBalance("0300-1"), 20000, "Balance");
+});

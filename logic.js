@@ -69,6 +69,10 @@ function createKhata(savedData) {
     if (!isWholeRupees(amount)) {
       return { ok: false, error: "Udhaar amount must be a whole number of rupees above 0" };
     }
+    // R8: the cap is per udhaar entry, not on the total balance. Exactly 10000 is allowed.
+    if (amount > 10000) {
+      return { ok: false, error: "Udhaar refused: a single udhaar cannot be more than Rs 10,000" };
+    }
 
     var newBalance = balanceOf(customer) + amount;
     if (newBalance > customer.limit) {

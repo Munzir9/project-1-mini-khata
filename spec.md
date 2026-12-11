@@ -18,10 +18,12 @@ Build a simple Mini Khata web page for a small shop owner in Karachi to replace 
 - R6: If something is refused, nothing changes and the page shows a clear message.
 - R7: The data is still there after refreshing the page.
 - R8: A single udhaar cannot be more than Rs 10,000. Exactly Rs 10,000 is allowed. Rs 10,001 is refused. This limit is for one udhaar entry, not for the total balance. The customer's udhaar limit (R4) still applies as before, so an udhaar must pass both R8 and R4. Payments are not affected.
+- R9: A customer name can only have letters and spaces. A phone number can only have digits (0-9) and the "-" sign, and must have at least one digit. This is checked when adding a customer, after trimming. A refused customer shows a clear message and nothing changes (R6). This rule only applies to addCustomer. It is not re-checked when saved data is loaded.
 
 ## Edge cases
 - Empty or whitespace values: name, phone, limit, or amount that is empty or only spaces is refused. Name and phone are trimmed before checking/saving. Refused actions return `{ ok: false, error: "..." }`.
 - Duplicate phone: two customers cannot have the same phone string after trimming. Adding a duplicate phone is refused (R1).
+- Name and phone character rules (R9): a name with digits or symbols is refused; a name like `"Muhammad Ali"` (letters and spaces) is accepted. A phone with letters or symbols is refused, including `"+"` and spaces inside the phone; a phone with only `"-"` (no digit) is refused. A phone like `"0300-1"` (digits and `"-"`, and at least one digit) is accepted. Refusals show a clear message and nothing changes (R6). R9 is checked only when adding a customer, after trimming. It is not re-checked when saved data is loaded.
 - Invalid numbers (only integers above 0): limit and amount are valid only when they are integers above 0. `0`, negative numbers, `100.5`, `"500"`, `NaN`, and other non-integer/invalid values are refused (R1, R2).
 - Limit and payment boundaries: udhaar that makes balance exactly equal to the limit is allowed; udhaar that would take balance even Rs 1 above the limit is refused (R4). A payment equal to the current balance is allowed; a payment bigger than the balance is refused (R5).
 - Single udhaar cap (R8): a single udhaar above Rs 10,000 is refused with a clear message and nothing changes (R6, R8).
@@ -37,17 +39,17 @@ Build a simple Mini Khata web page for a small shop owner in Karachi to replace 
 - Clear messages that reset on each action: the UI shows a clear success or error message for every action, and the message area is updated/reset on each new action so old messages do not linger (R6).
 - List re-rendering after every change: after every successful or refused action, the customer list display is re-rendered from current data so the UI always matches the real state.
 - Date handling: date is stored as given (e.g. `"2026-12-09"`). No date validation; past or future is fine.
-- Rejected idea: phone format check (digits only or fixed length). Reason: the brief only requires a phone number with no duplicates, and the given tests use phones like `"0300-1"`.
+- Rejected idea (Version 1), later added (Version 3): phone format check (digits only or fixed length). Reason at Version 1: the brief only required a phone number with no duplicates, and the given tests use phones like `"0300-1"`. The client asked for phone and name character rules in Version 3 as R9.
 - Very large numbers: not handled, out of scope.
 
 ## Not included
 - Login, online payment, SMS.
 - Transaction history view.
 - Edit/delete customer or transaction.
-- Phone format validation beyond non-empty trimmed string and uniqueness.
 - Extra features beyond the brief.
 
 ## Change log
 - Version 1: first version (spec filled from client brief and clarified decisions).
 - Version 1.1 (2026-12-11): saved data is loaded strictly, all-or-nothing (one invalid part discards all saved data); opening the page and refused actions never overwrite saved data; `ui.js` writes only after a successful action.
 - Version 2: added R8 (single udhaar cannot be more than Rs 10,000).
+- Version 3: added R9 (name and phone character rules).

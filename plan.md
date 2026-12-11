@@ -31,8 +31,10 @@
 - `createKhata(savedData)` (R7 support):
   - Creates/loads khata state with a strict all-or-nothing load; handles missing/broken saved data safely.
   - Returns the API object below.
-- `addCustomer({ name, phone, limit })` (R1, R6):
+- `addCustomer({ name, phone, limit })` (R1, R6, R9):
   - Trim `name` and `phone`. Refuse empty/whitespace name or phone.
+  - Refuse if `name` contains anything other than letters and spaces (R9). `"Muhammad Ali"` is allowed.
+  - Refuse if `phone` contains anything other than digits (0-9) and `"-"`, or has no digit at all (R9). `"0300-1"` is allowed; `"+"`, spaces inside the phone, and a phone that is only `"-"` are refused.
   - Refuse if `limit` is not an integer > 0.
   - Refuse if a customer with the same phone string already exists.
   - On success add customer with `transactions: []`.
@@ -73,6 +75,8 @@ Validation notes:
 - Integer check in `logic.js`: `Number.isInteger(value) && value > 0` for limit/amount.
 - Strict saved-data check in `logic.js`: validate the whole saved object first and return the list only if every part is valid; otherwise return an empty list. Never keep part of invalid saved data.
 - R8 check in `logic.js`: refuse when `amount > 10000` for a single udhaar entry (exactly 10000 is allowed), in addition to the R4 balance-limit check. `ui.js` needs no R8 change; it keeps passing the amount as a number.
+- R9 check in `logic.js`: in `addCustomer` only, after trimming, refuse a name that contains anything other than letters and spaces, and refuse a phone that contains anything other than digits (0-9) and `"-"` or that has no digit at all. Do not re-check R9 when loading saved data. `ui.js` needs no R9 change.
+- Letters means English letters a-z and A-Z.
 - `ui.js` must convert input text to numbers before calling `logic.js` (e.g. `Number(...)`), then pass numbers to logic. `logic.js` still validates.
 - `ui.js` sends today's date as `"YYYY-MM-DD"` to `addUdhaar` and `addPayment`.
 - `ui.js` uses dropdowns of existing customers for the udhaar and payment forms.
@@ -80,5 +84,5 @@ Validation notes:
 
 ## How we will test
 - Run given tests T1–T8 in `tests.html` (must pass unchanged).
-- Manual checks after each task (see `tasks.md`): valid actions, refusals, clear messages, no change on refusal, refresh persistence, strict all-or-nothing loading of saved data, no `localStorage` write on page load or refusal, and the R8 single-udhaar cap (10,000 accepted, 10,001 refused) alongside R4.
+- Manual checks after each task (see `tasks.md`): valid actions, refusals, clear messages, no change on refusal, refresh persistence, strict all-or-nothing loading of saved data, no `localStorage` write on page load or refusal, the R8 single-udhaar cap (10,000 accepted, 10,001 refused) alongside R4, and the R9 name/phone character rules (only at `addCustomer`, after trimming).
 - If a test fails, report whether the issue is in spec or code; never change a test to make it pass.

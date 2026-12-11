@@ -42,6 +42,14 @@ function createKhata(savedData) {
     if (phone === "") {
       return { ok: false, error: "Phone is required" };
     }
+    // R9: a name may only use English letters a-z, A-Z and spaces.
+    if (!/^[A-Za-z ]+$/.test(name)) {
+      return { ok: false, error: "Name can only have English letters and spaces" };
+    }
+    // R9: a phone may only use digits 0-9 and "-", and needs at least one digit.
+    if (!/^[0-9-]+$/.test(phone) || !/[0-9]/.test(phone)) {
+      return { ok: false, error: "Phone can only have digits (0-9) and \"-\", with at least one digit" };
+    }
     if (!isWholeRupees(limit)) {
       return { ok: false, error: "Limit must be a whole number of rupees above 0" };
     }

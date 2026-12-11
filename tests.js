@@ -37,3 +37,15 @@ test("Test B (R8) Udhaar of 10,001 is refused and the balance stays 0", () => {
 test("Test C (R8) Two udhaar of 10,000 each are both accepted", () => {
   const k = createKhata(); accepted(k.addCustomer({ name: "Ahmed", phone: "0300-1", limit: 20000 }), "Add customer"); accepted(k.addUdhaar("0300-1", 10000, "2026-12-01"), "First udhaar 10,000"); accepted(k.addUdhaar("0300-1", 10000, "2026-12-02"), "Second udhaar 10,000"); equal(k.getBalance("0300-1"), 20000, "Balance");
 });
+test("Test D (R9) A name with digits and symbols is refused", () => {
+  const k = createKhata(); refused(k.addCustomer({ name: "9@34567", phone: "0300-1", limit: 5000 }), "Name 9@34567"); equal(k.getData().customers.length, 0, "Customers");
+});
+test("Test E (R9) A phone with letters is refused", () => {
+  const k = createKhata(); refused(k.addCustomer({ name: "Ali", phone: "Ahmed", limit: 5000 }), "Phone Ahmed"); equal(k.getData().customers.length, 0, "Customers");
+});
+test("Test F (R9) A name with letters and spaces and a phone with digits and - is accepted", () => {
+  const k = createKhata(); accepted(k.addCustomer({ name: "Muhammad Ali", phone: "0300-1", limit: 5000 }), "Add customer"); equal(k.getData().customers.length, 1, "Customers");
+});
+test("Test G (R9) A phone with only - is refused", () => {
+  const k = createKhata(); refused(k.addCustomer({ name: "Ali", phone: "---", limit: 5000 }), "Phone ---"); equal(k.getData().customers.length, 0, "Customers");
+});
